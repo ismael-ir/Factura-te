@@ -243,11 +243,12 @@
     $('#viewerTitle').textContent = `${MESES[r.month - 1]} ${r.year}`;
     const body = $('#viewerBody');
     body.innerHTML = '';
-    const canvas = Invoice.preview(r.profile, r.year, r.month, Math.min(8, Math.max(4, (window.devicePixelRatio || 2) * 2.4)));
+    const canvas = Invoice.preview(r.profile, r.year, r.month, Math.min(10, Math.max(5, (window.devicePixelRatio || 2) * 3.4)));
     const img = new Image();
     img.alt = 'Factura ' + r.number;
     img.src = canvas.toDataURL('image/png');
     body.appendChild(img);
+    enableZoom(body, img);
     const open = document.createElement('button');
     open.className = 'btn ghost wide';
     open.style.cssText = 'margin:14px auto 0;max-width:820px;display:flex;color:#fff;border-color:#555';
@@ -255,6 +256,38 @@
     open.onclick = () => window.open(r.url, '_blank');
     body.appendChild(open);
     $('#viewer').hidden = false;
+  }
+  /* Zoom solo en el visor: pellizcar con dos dedos o doble toque */
+  function enableZoom(box, img) {
+    let scale = 1, start = null, lastTap = 0;
+    const apply = (ns, cx, cy) => {
+      const r = box.getBoundingClientRect();
+      const px = box.scrollLeft + (cx - r.left), py = box.scrollTop + (cy - r.top);
+      const k = ns / scale;
+      scale = ns;
+      img.classList.toggle('zoomed', scale > 1);
+      img.style.width = (scale * 100) + '%';
+      box.scrollLeft = px * k - (cx - r.left);
+      box.scrollTop = py * k - (cy - r.top);
+    };
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const mid = (t) => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+    box.ontouchstart = (e) => {
+      if (e.touches.length === 2) { start = { d: dist(e.touches), s: scale }; e.preventDefault(); }
+    };
+    box.ontouchmove = (e) => {
+      if (e.touches.length !== 2 || !start) return;
+      e.preventDefault();
+      const [cx, cy] = mid(e.touches);
+      apply(Math.min(4, Math.max(1, start.s * dist(e.touches) / start.d)), cx, cy);
+    };
+    box.ontouchend = (e) => {
+      if (e.touches.length < 2) start = null;
+      if (e.changedTouches.length !== 1 || e.touches.length) return;
+      const t = Date.now(), p = e.changedTouches[0];
+      if (t - lastTap < 300 && e.target === img) apply(scale > 1 ? 1 : 2.5, p.clientX, p.clientY);
+      lastTap = t;
+    };
   }
   function closeViewer() { $('#viewer').hidden = true; viewerItem = null; }
   $('#viewerClose').onclick = closeViewer;
