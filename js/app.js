@@ -466,6 +466,15 @@
     }
   };
 
+  /* ---------- Sin zoom (iOS ignora user-scalable) ---------- */
+  ['gesturestart', 'gesturechange'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }));
+  let lastTouch = 0;
+  document.addEventListener('touchend', (e) => {
+    const t = Date.now();
+    if (t - lastTouch < 300 && !e.target.closest('input, textarea')) e.preventDefault();
+    lastTouch = t;
+  }, { passive: false });
+
   /* ---------- Arranque ---------- */
   history.replaceState({ view: 'home' }, '');
   renderHome();
