@@ -111,6 +111,7 @@
   const now = new Date();
   let genYear = now.getFullYear();
   let selected = new Set([now.getMonth() + 1]);
+  let autoPick = true; // el mes actual viene marcado; al tocar otro, se sustituye
 
   function renderMonths() {
     $('#yearLabel').textContent = genYear;
@@ -128,16 +129,24 @@
     const b = e.target.closest('.month');
     if (!b) return;
     const m = +b.dataset.m;
-    selected.has(m) ? selected.delete(m) : selected.add(m);
+    if (autoPick && !selected.has(m)) selected = new Set([m]);
+    else selected.has(m) ? selected.delete(m) : selected.add(m);
+    autoPick = false;
     renderMonths();
   });
   $('#btnToggleAll').onclick = () => {
     selected = selected.size === 12 ? new Set() : new Set(MESES.map((_, i) => i + 1));
+    autoPick = false;
     renderMonths();
   };
   $('#yearPrev').onclick = () => { genYear--; renderMonths(); };
   $('#yearNext').onclick = () => { genYear++; renderMonths(); };
-  $('#btnGenerate').onclick = () => { renderMonths(); openSheet('#sheetGen'); };
+  $('#btnGenerate').onclick = () => {
+    genYear = now.getFullYear();
+    selected = new Set([now.getMonth() + 1]);
+    autoPick = true;
+    renderMonths(); openSheet('#sheetGen');
+  };
   $('#btnCancelGen').onclick = () => closeSheet('#sheetGen');
   $('#sheetGen').addEventListener('click', (e) => { if (e.target.id === 'sheetGen') closeSheet('#sheetGen'); });
 
@@ -198,6 +207,7 @@
           <div class="inv-ico">PDF</div>
           <div class="inv-main"><b>${MESES[r.month - 1]} ${r.year}</b><span>Nº ${r.number}</span><span>Fecha ${Invoice.invoiceDate(r.year, r.month)}</span></div>
           <div class="inv-total">${Invoice.eur(r.total)}</div>
+          <button class="icon-btn inv-del" data-act="del" data-i="${i}" aria-label="Quitar esta factura"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
         </div>
         <div class="inv-actions">
           <button class="btn" data-act="view" data-i="${i}">${ICON.eye}Ver</button>
@@ -214,6 +224,13 @@
     if (b.dataset.act === 'view') openViewer(r);
     if (b.dataset.act === 'down') download([r]);
     if (b.dataset.act === 'send') send([r]);
+    if (b.dataset.act === 'del') {
+      URL.revokeObjectURL(r.url);
+      results.splice(+b.dataset.i, 1);
+      if (!results.length) { toast('Factura quitada'); return goBack(); }
+      renderResults();
+      toast(`${MESES[r.month - 1]} quitada`);
+    }
   });
   $('#btnShareAll').onclick = () => send(results);
   $('#btnDownloadAll').onclick = () => download(results);

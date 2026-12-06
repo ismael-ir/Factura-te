@@ -1,5 +1,5 @@
 /* Factura-te · service worker: funciona sin conexión */
-const CACHE = 'facturate-v2';
+const CACHE = 'facturate-v5';
 const ASSETS = [
   './', 'index.html', 'css/styles.css', 'js/app.js', 'js/invoice.js',
   'vendor/jspdf.umd.min.js', 'manifest.webmanifest',

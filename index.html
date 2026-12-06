@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Factura-te</title>
   <meta name="description" content="Genera tus facturas de alquiler en PDF en un momento.">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#2563eb">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -101,12 +101,12 @@
     <section class="view" id="view-edit" hidden>
       <form id="profileForm" autocomplete="off" novalidate>
         <fieldset class="card">
-          <legend>Perfil</legend>
+          <h3 class="sec">Perfil</h3>
           <label class="field"><span>Nombre del perfil</span><input name="nombrePerfil" required placeholder="Ej.: Local C/ Salcillo"></label>
         </fieldset>
 
         <fieldset class="card">
-          <legend>Quién factura (emisor)</legend>
+          <h3 class="sec">Quién factura (emisor)</h3>
           <label class="field"><span>Nombre o razón social</span><input name="emisor.nombre"></label>
           <label class="field"><span>Dirección</span><input name="emisor.direccion"></label>
           <label class="field"><span>Código postal y ciudad</span><input name="emisor.ciudad"></label>
@@ -117,7 +117,7 @@
         </fieldset>
 
         <fieldset class="card">
-          <legend>A quién se factura (cliente)</legend>
+          <h3 class="sec">A quién se factura (cliente)</h3>
           <label class="field"><span>Nombre</span><input name="cliente.nombre"></label>
           <label class="field"><span>Domicilio</span><input name="cliente.domicilio"></label>
           <label class="field"><span>Ciudad</span><input name="cliente.ciudad"></label>
@@ -129,7 +129,7 @@
         </fieldset>
 
         <fieldset class="card">
-          <legend>Concepto e importes</legend>
+          <h3 class="sec">Concepto e importes</h3>
           <label class="field"><span>Descripción</span>
             <textarea name="concepto" rows="3"></textarea>
             <small class="hint">Escribe <b>{mes}</b> y <b>{año}</b> donde quieras que aparezcan el mes y el año de cada factura.</small>

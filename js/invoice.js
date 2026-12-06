@@ -92,6 +92,12 @@
       if (mode === 'F') { ctx.fillStyle = fill; ctx.fillRect(x * k, y * k, w * k, h * k); }
       else { ctx.strokeStyle = stroke; ctx.strokeRect(x * k, y * k, w * k, h * k); }
     };
+    this.roundedRect = (x, y, w, h, r, _ry, mode) => {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x * k, y * k, w * k, h * k, r * k); else ctx.rect(x * k, y * k, w * k, h * k);
+      if (mode === 'F' || mode === 'FD') { ctx.fillStyle = fill; ctx.fill(); }
+      if (mode !== 'F') { ctx.strokeStyle = stroke; ctx.stroke(); }
+    };
     this.splitTextToSize = (str, maxW) => {
       const out = [];
       String(str).split('\n').forEach((para) => {
@@ -116,174 +122,164 @@
 
   function draw(doc, p, year, month) {
     const c = calc(p);
-    const PURPLE = [122, 24, 132];
-    const GRAY_TXT = [120, 120, 120];
-    const LINE = [150, 150, 150];
-    const LIGHT = [205, 205, 205];
-    const L = 12, R = 198, W = R - L;
+    const ACC = [37, 99, 235];
+    const ACC2 = [37, 99, 235];
+    const SOFT = [243, 245, 248];
+    const INK = [24, 26, 46];
+    const MUTED = [110, 114, 135];
+    const LINE = [226, 228, 238];
+    const L = 16, R = 194, W = R - L;
+    const em = p.emisor || {};
+    const cl = p.cliente || {};
 
     doc.setProperties({ title: 'Factura ' + invoiceNumber(year, month), creator: 'Factura-te' });
-    doc.setLineWidth(0.25);
+    doc.setLineWidth(0.3);
 
-    // --- Título
+
+    // Título y datos de factura
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(32);
-    doc.setTextColor(170, 170, 170);
-    doc.text('FACTURA', 16, 32);
+    doc.setFontSize(30);
+    doc.setTextColor(...INK);
+    doc.text('FACTURA', L, 26);
 
+    const meta = [['Número', invoiceNumber(year, month)], ['Fecha', invoiceDate(year, month)]];
+    meta.forEach(([k, v], i) => {
+      const x = L + i * 42;
+      doc.setDrawColor(...LINE);
+      doc.roundedRect(x, 32, 38, 13, 2.5, 2.5, 'S');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(...MUTED);
+      doc.text(k.toUpperCase(), x + 4, 37);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11.5);
+      doc.setTextColor(...INK);
+      doc.text(v, x + 4, 42.5);
+    });
+
+    // Emisor
+    let y = 18;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(...INK);
+    doc.splitTextToSize(String(em.nombre || '').toUpperCase(), 92).forEach((ln) => {
+      doc.text(ln, R, y, { align: 'right' }); y += 5;
+    });
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9.5);
-    doc.setTextColor(...GRAY_TXT);
-    doc.text('Número:', 42, 42, { align: 'right' });
-    doc.text('Fecha:', 42, 47, { align: 'right' });
-    doc.setTextColor(30, 30, 30);
-    doc.text(invoiceNumber(year, month), 44, 42);
-    doc.text(invoiceDate(year, month), 44, 47);
-
-    // --- Emisor
-    doc.setFont('helvetica', 'bold');
-    doc.setTextColor(...GRAY_TXT);
-    const em = p.emisor || {};
-    const emLines = [
-      [String(em.nombre || '').toUpperCase(), 11.5],
-      [em.direccion, 10.5],
-      [em.ciudad, 10.5],
-      [em.nif ? (em.nifEtiqueta || 'CIF') + ' ' + em.nif : '', 10.5]
-    ].filter((x) => x[0]);
-    let y = 21;
-    emLines.forEach(([t, s], i) => {
-      doc.setFontSize(s);
-      const lines = doc.splitTextToSize(String(t), 120);
-      lines.forEach((ln) => { doc.text(ln, R - 3, y, { align: 'right' }); y += 5.4; });
-      if (i === 0) y += 0.4;
+    doc.setTextColor(...MUTED);
+    [em.direccion, em.ciudad, em.nif ? (em.nifEtiqueta || 'CIF') + ' ' + em.nif : ''].filter(Boolean).forEach((t) => {
+      doc.splitTextToSize(String(t), 92).forEach((ln) => { doc.text(ln, R, y, { align: 'right' }); y += 4.6; });
     });
 
-    // --- Cliente
-    const cl = p.cliente || {};
-    const boxTop = 66, boxH = 22;
+    // Cliente
+    const cy = 56;
     doc.setDrawColor(...LINE);
-    doc.rect(L, boxTop, W, boxH);
-    const rowsCl = [
-      ['Cliente:', String(cl.nombre || '').toUpperCase()],
-      ['Domicilio:', cl.domicilio || ''],
-      ['Ciudad:', cl.ciudad || ''],
-      [(cl.docEtiqueta || 'N.I.F.') + ':', cl.doc || '']
-    ];
-    doc.setFontSize(10);
-    rowsCl.forEach(([k, v], i) => {
-      const yy = boxTop + 5.2 + i * 5.1;
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(...GRAY_TXT);
-      doc.text(k, 41, yy, { align: 'right' });
-      doc.setTextColor(30, 30, 30);
-      doc.text(String(v), 43, yy);
-    });
+    doc.roundedRect(L, cy, W, 31, 3, 3, 'S');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...ACC);
+    doc.text('FACTURAR A', L + 7, cy + 7);
+    doc.setFontSize(12.5);
+    doc.setTextColor(...INK);
+    doc.text(String(cl.nombre || '').toUpperCase(), L + 7, cy + 13.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...MUTED);
+    [cl.domicilio, cl.ciudad, cl.doc ? (cl.docEtiqueta || 'N.I.F.') + ' ' + cl.doc : ''].filter(Boolean)
+      .forEach((t, i) => doc.text(String(t), L + 7, cy + 19 + i * 4.5));
 
-    // --- Tabla de conceptos
-    const cols = [20, 53.4, 19, 21.6, 20.7, 13.3, 38];
+    // Tabla
+    const cols = [15, 60, 12, 22, 24, 17, 28];
     const scale = W / cols.reduce((a, b) => a + b, 0);
     const cw = cols.map((w) => w * scale);
     const cx = [L];
     cw.forEach((w, i) => cx.push(cx[i] + w));
-    const heads = ['Código', 'Artículo', 'Unidades', 'Precio Un.', 'Subtotal', '%IVA', 'Total IVA'];
+    const heads = ['Código', 'Descripción', 'Uds.', 'Precio', 'Subtotal', 'IVA', 'Total c/IVA'];
+    const align = ['center', 'left', 'center', 'right', 'right', 'right', 'right'];
+    const tx = (i) => align[i] === 'left' ? cx[i] + 3 : align[i] === 'center' ? cx[i] + cw[i] / 2 : cx[i + 1] - 3;
 
-    let ty = 92;
-    const headH = 5.2;
-    doc.setFillColor(172, 172, 172);
-    doc.rect(L, ty, W, headH, 'F');
+    let ty = 97;
+    doc.setDrawColor(...INK);
+    doc.setLineWidth(0.5);
+    doc.line(L, ty + 9, R, ty + 9);
+    doc.setLineWidth(0.3);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
-    doc.setTextColor(...PURPLE);
-    heads.forEach((h, i) => doc.text(h, cx[i] + cw[i] / 2, ty + 3.8, { align: 'center' }));
-    ty += headH;
+    doc.setFontSize(9);
+    doc.setTextColor(...INK);
+    heads.forEach((h, i) => doc.text(h, tx(i), ty + 5.9, { align: align[i] }));
+    ty += 9;
 
-    // Fila del concepto
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.setTextColor(30, 30, 30);
-    const descLines = doc.splitTextToSize(concept(p.concepto, year, month), cw[1] - 3);
-    const itemH = Math.max(12, descLines.length * 4 + 2.5);
-    const midY = ty + itemH / 2 + 1.2;
-    doc.text(String(p.codigo || '1'), cx[0] + cw[0] / 2, midY, { align: 'center' });
-    doc.text(descLines, cx[1] + 1.5, ty + 4);
-    doc.text(fmtNum(c.units).replace(/,00$/, ''), cx[2] + cw[2] / 2, midY, { align: 'center' });
-    doc.text(eur(c.price), cx[4] - 2, midY, { align: 'right' });
-    doc.text(eur(c.subtotal), cx[5] - 2, midY, { align: 'right' });
-    doc.text(pct(c.ivaPct), cx[6] - 1, midY, { align: 'right' });
-    doc.text(eur(c.lineaConIva), cx[7] - 10, midY, { align: 'right' });
-
-    // Rejilla
-    const emptyRows = 16, rowH = 4.6;
-    const tableBottom = ty + itemH + emptyRows * rowH;
-    doc.setDrawColor(...LIGHT);
-    for (let r = 0; r <= emptyRows; r++) {
-      const yy = ty + itemH + r * rowH;
-      doc.line(L, yy, R, yy);
-    }
-    cx.forEach((x) => doc.line(x, ty, x, tableBottom));
-    doc.setDrawColor(...LINE);
-    doc.rect(L, ty - headH, W, tableBottom - ty + headH);
-
-    // --- Pie: forma de pago y totales
-    const fy = tableBottom;
-    const footH = 50;
-    const payW = cx[1] + 13 - L;
-    const totalBarH = 7.5;
-    doc.setDrawColor(...LINE);
-    doc.rect(L, fy, W, footH);
-    doc.line(L + payW, fy, L + payW, fy + footH);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
-    doc.setTextColor(30, 30, 30);
-    doc.text('Forma de pago', L + 1.5, fy + 4.2);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
-    const payLines = doc.splitTextToSize(String(p.formaPago || '').toUpperCase(), payW - 4);
-    doc.text(payLines, L + payW / 2, fy + footH / 2 + 2, { align: 'center' });
+    doc.setTextColor(...INK);
+    const descLines = doc.splitTextToSize(concept(p.concepto, year, month), cw[1] - 6);
+    const itemH = Math.max(14, descLines.length * 4.6 + 6);
+    const midY = ty + itemH / 2 + 1.3;
+    doc.text(descLines, cx[1] + 3, ty + 6.5);
+    const vals = [String(p.codigo || '1'), null, fmtNum(c.units).replace(/,00$/, ''), eur(c.price), eur(c.subtotal), pct(c.ivaPct), eur(c.lineaConIva)];
+    vals.forEach((v, i) => { if (v != null) doc.text(v, tx(i), midY, { align: align[i] }); });
+    ty += itemH;
+    doc.setDrawColor(...LINE);
+    doc.line(L, ty, R, ty);
 
-    const labelX = cx[2] - 1;
-    const valX = R - 1.5;
+    // Forma de pago
+    const fy = ty + 10;
+    doc.setDrawColor(...LINE);
+    doc.roundedRect(L, fy, 70, 22, 3, 3, 'S');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...ACC);
+    doc.text('FORMA DE PAGO', L + 5, fy + 7);
+    doc.setFontSize(12);
+    doc.setTextColor(...INK);
+    doc.text(doc.splitTextToSize(String(p.formaPago || '').toUpperCase(), 60), L + 5, fy + 14.5);
+
+    // Totales
+    const tl = 112, tr = R;
     const rows = [
-      ['Subtotal', eur(c.subtotal), null],
-      ['Descuento', eur(c.descuento), null],
-      ['Base Imponible', eur(c.base), null],
-      ['I.V.A.', eur(c.iva), pct(c.ivaPct)],
-      ['IRPF', eur(c.irpf), pct(c.irpfPct)]
+      ['Subtotal', eur(c.subtotal)],
+      ['Descuento', eur(c.descuento)],
+      ['Base imponible', eur(c.base)],
+      ['IVA ' + pct(c.ivaPct), eur(c.iva)],
+      ['Retención IRPF ' + pct(c.irpfPct), '- ' + eur(c.irpf)]
     ];
-    let ry = fy + 4.2;
-    rows.forEach(([k, v, pc], i) => {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(i < 3 ? 10 : 9.5);
-      doc.setTextColor(30, 30, 30);
-      doc.text(k, labelX, ry, { align: 'right' });
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9.5);
-      if (pc) doc.text(pc, cx[5] - 2, ry, { align: 'right' });
-      doc.text(v, valX, ry, { align: 'right' });
-      if (i === 0 || i === 2) {
-        doc.setDrawColor(...LIGHT);
-        doc.line(L + payW, ry + 1.6, R, ry + 1.6);
-      }
-      ry += 5.6;
+    let ry = fy + 5;
+    rows.forEach(([k, v], i) => {
+      doc.setFont('helvetica', i === 2 ? 'bold' : 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(...(i === 2 ? INK : MUTED));
+      doc.text(k, tl, ry);
+      doc.setTextColor(...INK);
+      doc.text(v, tr, ry, { align: 'right' });
+      if (i < rows.length - 1) { doc.setDrawColor(...LINE); doc.line(tl, ry + 2.6, tr, ry + 2.6); }
+      ry += 7;
     });
-
-    // Barra del total
-    const by = fy + footH - totalBarH;
-    doc.setFillColor(185, 185, 185);
-    doc.rect(L + payW, by, W - payW, totalBarH, 'F');
+    const by = ry - 1;
+    doc.setDrawColor(...INK);
+    doc.setLineWidth(0.6);
+    doc.roundedRect(tl - 4, by, tr - tl + 4, 14, 3, 3, 'S');
+    doc.setLineWidth(0.3);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(15);
-    doc.setTextColor(...PURPLE);
-    doc.text('TOTAL FACTURA', cx[5] + 4, by + 5.4, { align: 'right' });
-    doc.text(eur(c.total), valX, by + 5.4, { align: 'right' });
+    doc.setFontSize(11);
+    doc.setTextColor(...INK);
+    doc.text('TOTAL FACTURA', tl, by + 8.8);
+    doc.setFontSize(16);
+    doc.text(eur(c.total), tr - 4, by + 9.3, { align: 'right' });
 
+    // Notas y pie
     if (p.notas) {
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
-      doc.setTextColor(...GRAY_TXT);
-      doc.text(doc.splitTextToSize(String(p.notas), W), L, fy + footH + 7);
+      doc.setFontSize(9);
+      doc.setTextColor(...MUTED);
+      doc.text(doc.splitTextToSize(String(p.notas), W), L, by + 26);
     }
+    doc.setDrawColor(...LINE);
+    doc.line(L, 282, R, 282);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(...MUTED);
+    doc.text(String(em.nombre || '') + (em.nif ? '  ·  ' + (em.nifEtiqueta || 'CIF') + ' ' + em.nif : ''), 105, 287, { align: 'center' });
     return doc;
   }
 
